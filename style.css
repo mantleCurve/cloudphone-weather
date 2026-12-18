@@ -1,0 +1,157 @@
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --line: #30363d;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --accent: #4aa3ff;
+  --focus: #1f6feb;
+  --warm: #ffb547;
+  --hdr: 40px;
+  --sk: 30px;
+  --gap: 8px;
+  --fs-body: 16px;
+  --fs-small: 13px;
+  --fs-hdr: 18px;
+  --fs-big: 56px;
+}
+
+/* QQVGA (128x160) and other tiny screens */
+@media (max-width: 176px), (max-height: 200px) {
+  :root {
+    --hdr: 20px;
+    --sk: 18px;
+    --gap: 4px;
+    --fs-body: 12px;
+    --fs-small: 10px;
+    --fs-hdr: 12px;
+    --fs-big: 30px;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: var(--fs-body);
+}
+
+body { display: flex; flex-direction: column; }
+
+#hdr {
+  height: var(--hdr);
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gap);
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-hdr);
+  font-weight: 600;
+}
+#title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pager { color: var(--muted); font-size: var(--fs-small); font-weight: 400; flex: none; margin-left: 4px; }
+
+#main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: var(--gap);
+  scrollbar-width: none;
+}
+#main::-webkit-scrollbar { display: none; }
+
+#softkeys {
+  height: var(--sk);
+  flex: none;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 var(--gap);
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+  font-size: var(--fs-small);
+  font-weight: 600;
+}
+#csk { text-align: center; text-transform: uppercase; }
+#rsk { text-align: right; }
+
+/* ---- Home / current conditions ---- */
+.now { text-align: center; padding: var(--gap) 0; }
+.now .icon { font-size: calc(var(--fs-big) * 0.6); line-height: 1; color: var(--warm); }
+.now .temp { font-size: var(--fs-big); font-weight: 300; line-height: 1.05; }
+.now .cond { font-size: var(--fs-body); }
+.now .hilo { color: var(--muted); font-size: var(--fs-small); margin-top: 2px; }
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px var(--gap);
+  font-size: var(--fs-small);
+  margin: var(--gap) 0;
+  padding: var(--gap);
+  background: var(--panel);
+  border-radius: 6px;
+}
+.stats b { font-weight: 600; }
+.stats span { color: var(--muted); }
+
+h2 {
+  font-size: var(--fs-small);
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: var(--gap) 0 4px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-small);
+}
+.row:last-child { border-bottom: 0; }
+.row .d { width: 3.2em; }
+.row .i { width: 1.4em; text-align: center; color: var(--warm); }
+.row .p { width: 2.8em; text-align: right; color: var(--accent); }
+.row .t { width: 4.6em; text-align: right; }
+.row .t span { color: var(--muted); }
+
+.updated { color: var(--muted); font-size: var(--fs-small); text-align: center; margin-top: var(--gap); }
+
+/* ---- Lists (menu, search results, cities) ---- */
+.list { list-style: none; }
+.list li {
+  padding: 6px var(--gap);
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list li small { color: var(--muted); font-size: var(--fs-small); }
+.list li.focus { background: var(--focus); }
+.list li.focus small { color: #cfe3ff; }
+
+input[type="text"] {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 6px;
+  outline: none;
+  margin-bottom: var(--gap);
+}
+input[type="text"].focus { border-color: var(--focus); }
+
+.msg { text-align: center; color: var(--muted); padding: calc(var(--gap) * 2) var(--gap); line-height: 1.4; }
+.msg b { color: var(--text); display: block; margin-bottom: 4px; }
