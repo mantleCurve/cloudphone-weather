@@ -207,36 +207,76 @@
   function renderMenu() { renderList("Options", "", "Select", "Back"); }
 
   // ---- search ----
+  // Cloud Phone opens a native text editor whenever the <input> has focus,
+  // so we never re-focus it automatically. Search runs when the editor
+  // commits text (change/input events), then focus jumps to the results.
   var searchText = "";
+  var lastQuery = "";
   var inSearchInput = true;
+  var searchTimer = 0;
+  function $q() { return document.getElementById("q"); }
   function openSearch() {
     view = "search";
     items = [];
     focus = -1;
     inSearchInput = true;
     searchText = "";
-    renderSearch("Type a city, then OK");
-    focusInput();
+    lastQuery = "";
+    $title.textContent = "Add city";
+    $pager.textContent = "";
+    $main.innerHTML = '<input type="text" id="q" autocomplete="off" placeholder="City name" class="focus">' +
+      '<div class="msg" id="status">Type a city name</div><ul class="list" id="results"></ul>';
+    var q = $q();
+    q.addEventListener("input", function () {
+      searchText = q.value;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(doSearch, 1000);
+    });
+    q.addEventListener("change", function () { searchText = q.value; doSearch(); });
+    searchSoftkeys();
+    q.focus();
   }
-  function renderSearch(status) {
-    renderList("Add city", "", inSearchInput ? "Search" : "Add", "Back",
-      '<input type="text" id="q" autocomplete="off" placeholder="City name" class="' + (inSearchInput ? "focus" : "") + '">' +
-      (status ? '<div class="msg">' + esc(status) + "</div>" : ""));
-    var q = document.getElementById("q");
-    q.value = searchText;
-    q.addEventListener("input", function () { searchText = q.value; });
+  function searchSoftkeys() { softkeys("", inSearchInput ? "Type" : "Add", "Back"); }
+  function setStatus(t) {
+    var el = document.getElementById("status");
+    if (el) { el.textContent = t; el.style.display = t ? "" : "none"; }
   }
-  function focusInput() {
-    var q = document.getElementById("q");
-    if (q) { q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} }
+  function renderResults() {
+    var ul = document.getElementById("results");
+    if (!ul) return;
+    ul.innerHTML = items.map(function (it, i) {
+      return '<li class="' + (i === focus && !inSearchInput ? "focus" : "") + '">' + esc(it.label) +
+        (it.sub ? " <small>" + esc(it.sub) + "</small>" : "") + "</li>";
+    }).join("");
+    var q = $q();
+    if (q) q.className = inSearchInput ? "focus" : "";
+    searchSoftkeys();
+    var el = ul.querySelector("li.focus");
+    if (el) el.scrollIntoView({ block: "nearest" }); else $main.scrollTop = 0;
+  }
+  function editInput() {
+    inSearchInput = true;
+    focus = -1;
+    renderResults();
+    var q = $q();
+    if (q) q.focus();
+  }
+  function leaveInput() {
+    inSearchInput = false;
+    focus = 0;
+    var q = $q();
+    if (q && document.activeElement === q) q.blur();
+    renderResults();
   }
   function doSearch() {
+    clearTimeout(searchTimer);
+    if (view !== "search") return;
     var q = searchText.trim();
-    if (q.length < 2) { renderSearch("Type at least 2 letters"); focusInput(); return; }
+    if (q.length < 2) { setStatus("Type at least 2 letters"); return; }
+    if (q === lastQuery) return;
+    lastQuery = q;
     var seq = ++searchSeq;
-    items = [];
-    renderSearch("Searching\u2026");
-    focusInput();
+    setStatus("Searching\u2026");
     getJSON("https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=" + encodeURIComponent(q))
       .then(function (res) {
         if (seq !== searchSeq || view !== "search") return;
@@ -247,16 +287,19 @@
             city: { name: g.name, region: [g.admin1, g.country].filter(Boolean).join(", "), lat: g.latitude, lon: g.longitude }
           };
         });
-        if (!items.length) { renderSearch("No matches"); focusInput(); return; }
-        inSearchInput = false;
-        focus = 0;
-        if (document.activeElement) document.activeElement.blur();
-        renderSearch("");
+        if (!items.length) {
+          setStatus('No matches for "' + q + '". Press OK to edit.');
+          var el = $q(); if (el && document.activeElement === el) el.blur();
+          renderResults();
+          return;
+        }
+        setStatus("");
+        leaveInput();
       })
       .catch(function () {
         if (seq !== searchSeq) return;
-        renderSearch("Search failed. Try again.");
-        focusInput();
+        lastQuery = "";
+        setStatus("Search failed. Press OK to retry.");
       });
   }
   function addCity(c) {
@@ -302,7 +345,7 @@
   function moveFocus(delta) {
     if (!items.length) return;
     focus = Math.max(0, Math.min(items.length - 1, focus + delta));
-    if (view === "menu") renderMenu(); else renderSearch("");
+    if (view === "menu") renderMenu(); else renderResults();
   }
 
   window.addEventListener("back", function (e) {
@@ -311,7 +354,7 @@
 
   document.addEventListener("keydown", function (e) {
     var k = e.key;
-    var typing = view === "search" && inSearchInput;
+    var typing = !!document.activeElement && document.activeElement.tagName === "INPUT";
 
     // Desktop testing: Backspace on non-input acts as RSK
     if (k === "Backspace" && !typing) { e.preventDefault(); if (!back()) window.close(); return; }
@@ -344,21 +387,19 @@
     }
 
     if (view === "search") {
-      if (typing) {
-        if (k === "Enter") { e.preventDefault(); doSearch(); }
-        else if (k === "ArrowDown" && items.length) {
-          e.preventDefault();
-          inSearchInput = false; focus = 0;
-          document.activeElement.blur();
-          renderSearch("");
-        }
+      if (inSearchInput) {
+        if (k === "Enter") {
+          var q = $q();
+          if (items.length && searchText.trim() === lastQuery) { e.preventDefault(); leaveInput(); return; }
+          if (searchText.trim().length >= 2 && searchText.trim() !== lastQuery) { e.preventDefault(); doSearch(); return; }
+          if (q && document.activeElement !== q) { e.preventDefault(); q.focus(); } // open editor again
+        } else if (k === "ArrowDown" && items.length) { e.preventDefault(); leaveInput(); }
         return;
       }
       if (k === "ArrowDown") { moveFocus(1); e.preventDefault(); }
       else if (k === "ArrowUp") {
         e.preventDefault();
-        if (focus <= 0) { inSearchInput = true; focus = -1; renderSearch(""); focusInput(); }
-        else moveFocus(-1);
+        if (focus <= 0) editInput(); else moveFocus(-1);
       } else if (k === "Enter") { e.preventDefault(); if (items[focus]) addCity(items[focus].city); }
     }
   });
